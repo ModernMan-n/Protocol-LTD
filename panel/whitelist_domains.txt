@@ -1,0 +1,24 @@
+# Домены из whitelist РФ (для SNI / Host). Один домен на строку, строки с # игнорируются.
+cloud.mail.ru
+api.mail.ru
+go.mail.ru
+mail.yandex.ru
+yandex.ru
+api.yandex.net
+vk.com
+vk.ru
+gosuslugi.ru
+sberbank.ru
+alfabank.ru
+tbank.ru
+2gis.ru
+avito.ru
+ozon.ru
+wb.ru
+kinopoisk.ru
+rutube.ru
+rambler.ru
+rbc.ru
+lenta.ru
+government.ru
+duma.gov.ru

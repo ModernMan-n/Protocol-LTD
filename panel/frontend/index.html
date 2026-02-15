@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LDT Panel — Lockdown Transport</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a22;
+      --border: #252a35;
+      --text: #e6e9ef;
+      --muted: #8b92a0;
+      --accent: #7eb8da;
+      --accent-dim: #5a9bc4;
+      --danger: #e07d7d;
+      --success: #8fbc8f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+    h1 {
+      font-weight: 600;
+      font-size: 1.5rem;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    nav {
+      display: flex;
+      gap: 0.25rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+    nav button {
+      font: inherit;
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    nav button:hover { color: var(--text); }
+    nav button.active { color: var(--accent); background: rgba(126,184,218,0.12); }
+    section { display: none; }
+    section.visible { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 { font-size: 1rem; font-weight: 500; margin: 0 0 0.75rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+    .badge-tcp { background: rgba(126,184,218,0.2); color: var(--accent); }
+    .badge-tls { background: rgba(143,188,143,0.2); color: var(--success); }
+    .badge-ws { background: rgba(224,125,125,0.2); color: #e0a080; }
+    button.btn {
+      font: inherit;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button.btn:hover { background: var(--border); }
+    button.btn-primary { background: var(--accent-dim); border-color: var(--accent); color: var(--bg); }
+    button.btn-primary:hover { background: var(--accent); }
+    button.btn-danger { border-color: var(--danger); color: var(--danger); }
+    button.btn-danger:hover { background: rgba(224,125,125,0.15); }
+    input, select {
+      font: inherit;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+      max-width: 240px;
+    }
+    label { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.85rem; }
+    .form-row { margin-bottom: 0.75rem; }
+    .form-inline { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+    .subscription-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      word-break: break-all;
+      margin-top: 0.5rem;
+    }
+    .copy-btn { margin-left: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>LDT Panel</h1>
+    <p class="subtitle">Lockdown Transport — узлы, инбаунды, пользователи, ldt:// подписки</p>
+    <div class="card" style="margin-bottom:0.5rem; padding:0.5rem 1rem;">
+      <label style="margin-right:0.5rem;">API ключ (если задан LDT_PANEL_SECRET):</label>
+      <input id="api-key" type="password" placeholder="Секрет панели" style="max-width:200px; display:inline-block;">
+      <button class="btn" onclick="saveApiKey()">Сохранить</button>
+    </div>
+
+    <nav>
+      <button type="button" class="active" data-tab="nodes">Узлы</button>
+      <button type="button" data-tab="inbounds">Инбаунды</button>
+      <button type="button" data-tab="users">Пользователи</button>
+    </nav>
+
+    <section id="nodes" class="visible">
+      <div class="card">
+        <h2>Добавить узел</h2>
+        <div class="form-inline">
+          <div class="form-row">
+            <label>Название</label>
+            <input id="node-name" placeholder="Москва-1">
+          </div>
+          <div class="form-row">
+            <label>Адрес (IP или домен)</label>
+            <input id="node-address" placeholder="1.2.3.4">
+          </div>
+          <div class="form-row">
+            <label>Примечание</label>
+            <input id="node-remark" placeholder="Опционально">
+          </div>
+          <div class="form-row">
+            <button class="btn btn-primary" onclick="addNode()">Добавить</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Список узлов</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Название</th><th>Адрес</th><th>Примечание</th><th></th></tr></thead>
+          <tbody id="nodes-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="inbounds">
+      <div class="card">
+        <h2>Добавить инбаунд</h2>
+        <div class="form-inline">
+          <div class="form-row">
+            <label>Узел</label>
+            <select id="inbound-node"></select>
+          </div>
+          <div class="form-row">
+            <label>Порт</label>
+            <input id="inbound-port" type="number" value="8443" style="max-width:100px">
+          </div>
+          <div class="form-row">
+            <label>Транспорт</label>
+            <select id="inbound-transport">
+              <option value="tcp">TCP</option>
+              <option value="tls">TLS (SNI для whitelist)</option>
+              <option value="ws">WebSocket</option>
+              <option value="wss">WSS</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>SNI (для TLS)</label>
+            <select id="inbound-sni"><option value="">— не задан —</option></select>
+          </div>
+          <div class="form-row">
+            <label>Path (для WS)</label>
+            <input id="inbound-path" placeholder="/api/ws">
+          </div>
+          <div class="form-row">
+            <button class="btn btn-primary" onclick="addInbound()">Добавить</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Список инбаундов</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Узел</th><th>Порт</th><th>Транспорт</th><th>SNI</th><th></th></tr></thead>
+          <tbody id="inbounds-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="users">
+      <div class="card">
+        <h2>Добавить пользователя</h2>
+        <div class="form-inline">
+          <div class="form-row">
+            <label>Имя</label>
+            <input id="user-name" placeholder="Пользователь">
+          </div>
+          <div class="form-row">
+            <label>Лимит трафика (ГБ, 0 = без лимита)</label>
+            <input id="user-traffic" type="number" value="0" min="0" step="0.1" style="max-width:100px">
+          </div>
+          <div class="form-row">
+            <label>Срок (дней, 0 = бессрочно)</label>
+            <input id="user-expire" type="number" value="0" min="0" style="max-width:100px">
+          </div>
+          <div class="form-row">
+            <button class="btn btn-primary" onclick="addUser()">Добавить</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Пользователи</h2>
+        <table>
+          <thead><tr><th>UUID</th><th>Имя</th><th>Трафик ↑/↓</th><th>Лимит</th><th>Срок</th><th>Подписка</th><th></th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API = '/api';
+    const API_KEY_STORAGE = 'ldt_panel_api_key';
+    let nodes = [], inbounds = [], users = [], whitelistDomains = [];
+
+    function authHeaders() {
+      const key = localStorage.getItem(API_KEY_STORAGE) || document.getElementById('api-key').value;
+      return key ? { 'X-API-Key': key } : {};
+    }
+    function saveApiKey() {
+      const key = document.getElementById('api-key').value.trim();
+      if (key) localStorage.setItem(API_KEY_STORAGE, key);
+      else localStorage.removeItem(API_KEY_STORAGE);
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      const saved = localStorage.getItem(API_KEY_STORAGE);
+      if (saved) document.getElementById('api-key').value = saved;
+    });
+
+    function tab(el) {
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('section').forEach(s => s.classList.remove('visible'));
+      el.classList.add('active');
+      document.getElementById(el.dataset.tab).classList.add('visible');
+    }
+    document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => tab(b)));
+
+    async function get(path) {
+      const r = await fetch(API + path, { headers: authHeaders() });
+      if (r.status === 401) throw new Error('Неверный или отсутствующий API ключ. Задайте LDT_PANEL_SECRET и введите ключ выше.');
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    }
+    async function post(path, body) {
+      const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(body) });
+      if (r.status === 401) throw new Error('Неверный или отсутствующий API ключ.');
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    }
+    async function del(path) {
+      const r = await fetch(API + path, { method: 'DELETE', headers: authHeaders() });
+      if (r.status === 401) throw new Error('Неверный или отсутствующий API ключ.');
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    }
+
+    function formatBytes(n) {
+      if (n === 0) return '0 B';
+      const k = 1024; const i = Math.floor(Math.log(n) / Math.log(k));
+      return parseFloat((n / Math.pow(k, i)).toFixed(2)) + ' ' + ['B','KB','MB','GB'][i];
+    }
+
+    async function loadNodes() {
+      nodes = await get('/nodes');
+      const tbody = document.getElementById('nodes-tbody');
+      tbody.innerHTML = nodes.map(n => `
+        <tr>
+          <td>${n.id}</td>
+          <td>${n.name}</td>
+          <td class="mono">${n.address}</td>
+          <td>${n.remark || '—'}</td>
+          <td><button class="btn btn-danger" onclick="deleteNode(${n.id})">Удалить</button></td>
+        </tr>
+      `).join('');
+      const sel = document.getElementById('inbound-node');
+      sel.innerHTML = nodes.map(n => `<option value="${n.id}">${n.name} (${n.address})</option>`).join('');
+    }
+
+    async function loadInbounds() {
+      inbounds = await get('/inbounds');
+      const tbody = document.getElementById('inbounds-tbody');
+      tbody.innerHTML = inbounds.map(ib => {
+        const node = nodes.find(n => n.id === ib.node_id);
+        const nodeName = node ? node.name : '?';
+        const transportClass = (ib.transport === 'tls' || ib.transport === 'wss') ? 'badge-tls' : (ib.transport === 'ws' ? 'badge-ws' : 'badge-tcp');
+        return `<tr>
+          <td>${ib.id}</td>
+          <td>${nodeName}</td>
+          <td class="mono">${ib.port}</td>
+          <td><span class="badge ${transportClass}">${ib.transport}</span></td>
+          <td class="mono">${ib.sni || '—'}</td>
+          <td><button class="btn btn-danger" onclick="deleteInbound(${ib.id})">Удалить</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadUsers() {
+      users = await get('/users');
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = users.map(u => {
+        const up = formatBytes(u.up_bytes || 0);
+        const down = formatBytes(u.down_bytes || 0);
+        const limit = u.traffic_limit_bytes ? formatBytes(u.traffic_limit_bytes) : '∞';
+        const expire = u.expire_ts ? new Date(u.expire_ts * 1000).toLocaleDateString() : '∞';
+        return `<tr>
+          <td class="mono">${u.uuid.slice(0,8)}…</td>
+          <td>${u.name || '—'}</td>
+          <td class="mono">${up} / ${down}</td>
+          <td>${limit}</td>
+          <td>${expire}</td>
+          <td><button class="btn" onclick="showSubscription('${u.uuid}')">Ссылка</button></td>
+          <td><button class="btn btn-danger" onclick="deleteUser(${u.id})">Удалить</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadWhitelist() {
+      whitelistDomains = await get('/whitelist-domains');
+      const sel = document.getElementById('inbound-sni');
+      sel.innerHTML = '<option value="">— не задан —</option>' + whitelistDomains.map(d => `<option value="${d}">${d}</option>`).join('');
+    }
+
+    async function addNode() {
+      const name = document.getElementById('node-name').value.trim() || 'Узел';
+      const address = document.getElementById('node-address').value.trim();
+      if (!address) { alert('Укажите адрес'); return; }
+      await post('/nodes', { name, address, remark: document.getElementById('node-remark').value.trim() });
+      await loadNodes();
+      await loadInbounds();
+    }
+    async function deleteNode(id) {
+      if (!confirm('Удалить узел?')) return;
+      await del('/nodes/' + id);
+      await loadNodes();
+      await loadInbounds();
+    }
+
+    async function addInbound() {
+      const node_id = parseInt(document.getElementById('inbound-node').value, 10);
+      const port = parseInt(document.getElementById('inbound-port').value, 10);
+      const transport = document.getElementById('inbound-transport').value;
+      const sni = document.getElementById('inbound-sni').value.trim() || null;
+      const path = document.getElementById('inbound-path').value.trim() || null;
+      if (!node_id || !port) { alert('Узел и порт обязательны'); return; }
+      await post('/inbounds', { node_id, port, transport, sni, path, remark: '' });
+      await loadInbounds();
+    }
+    async function deleteInbound(id) {
+      if (!confirm('Удалить инбаунд?')) return;
+      await del('/inbounds/' + id);
+      await loadInbounds();
+    }
+
+    async function addUser() {
+      const name = document.getElementById('user-name').value.trim();
+      const traffic_limit_gb = parseFloat(document.getElementById('user-traffic').value) || 0;
+      const expire_days = parseInt(document.getElementById('user-expire').value, 10) || 0;
+      await post('/users', { name, traffic_limit_gb, expire_days });
+      await loadUsers();
+    }
+    async function deleteUser(id) {
+      if (!confirm('Удалить пользователя?')) return;
+      await del('/users/' + id);
+      await loadUsers();
+    }
+
+    async function showSubscription(uuid) {
+      const data = await get('/subscription/' + uuid + '?base_url=' + encodeURIComponent(window.location.origin));
+      const text = data.subscription_text || data.links.join('\n');
+      const win = window.open('', '_blank', 'width=560,height=400');
+      win.document.write(`
+        <!DOCTYPE html><html><head><meta charset="utf-8"><title>Подписка</title>
+        <style>body{font-family:monospace;padding:1rem;background:#0d0f14;color:#e6e9ef;} pre{word-break:break-all;}</style></head>
+        <body><h3>Ссылки подписки (ldt://)</h3><pre id="t">${text.replace(/</g,'&lt;')}</pre>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('t').innerText)">Копировать</button></body></html>
+      `);
+    }
+
+    (async function init() {
+      await loadWhitelist();
+      await loadNodes();
+      await loadInbounds();
+      await loadUsers();
+    })();
+  </script>
+</body>
+</html>
